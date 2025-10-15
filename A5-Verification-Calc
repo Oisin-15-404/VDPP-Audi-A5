@@ -1,0 +1,718 @@
+AUDI S5 VEHICLE DATA
+clear all; close all; clc;
+g = 9.81; %Gravity force
+m = 2040; %Vehicle mass [Kg]
+Rho = 1.2; %Air density [Kg/m^3]
+f0 = 0.01; %f = f0 + 1*10^-5*V^2
+MaxP = 270000; %Max Power Engine
+Eta = 0.85; %Less in AWD than FWD
+RearLoad = 0.46; %Percentaje of load in the rear axle
+FrontLoad = 0.54; %Percentaje of load in the front axle
+L = 2.9; %Wheel base distance in m
+C.G CALCULATIONS OF GEOMETRICS AND LOAD DISTRIBUTION
+Zr = m * RearLoad * g; % Calculate load on the rear axle
+Zf = m * FrontLoad * g; % Calculate load on the front axle
+Lf = (Zf * L)/(m*g); % Calculate the distance front axle to center of gravity
+Lr = (Zr * L)/(m*g); % Calculate the distance rear axle to center of gravity
+FrontWidth = 1.612;
+RearWidth = 1.597;
+AverageWidth = (FrontWidth+RearWidth) /2;
+SSF = 1.52; %Coefficient for calculating center of gravity
+Hc = AverageWidth / (2*SSF); %Height of the center of gravity
+MAX SPEED
+%Steady state condition at the limit ofadhesion for Vmax;
+%Neither wind nor downforce and lift
+Phi = 0.8654; %1.01 ideal surface, slicks and best conditions possible.
+Cd = 0.3; %Aerodinamical Drag Coefficient.
+A = 2.3; %Frontal area [m^2]
+Theta_degree = 0; %Define the gradient
+Theta = deg2rad(Theta_degree); %Change from degrees to rad
+XbMax = Phi * m * g; %Max Traction [N]
+syms videal
+Rr = (f0 + 1*10^-5 * videal.^2) * m * g; Ra = 0.5 * Cd * A * Rho * videal.^2; Rg = m * g * sin(Theta); R = Rr + Ra+ Rg; %Rolling resistance [N]
+%Aerodinamic resistance [N]
+%Gradient resistance [N]
+%Total resistance [N]
+eqn = R == XbMax;
+ANS = solve(eqn, videal);
+vpa(ANS)
+ans =
+%Max Potence of the car limits the max speed of the vehicle so the real max
+1
+%speed of the car will be:
+PWheels = MaxP * Eta; %Power on the wheels
+% Calculate the maximum speed based on power limits
+syms vMax
+Rr = (f0 + 1*10^-5 * vMax.^2) * m * g;
+Ra = 0.5 * Cd * A * Rho * vMax.^2;
+Rg = m * g * sin(Theta);
+R = Rr + Ra+ Rg;
+eqn = PWheels == R*vMax;
+ANS = solve(eqn, vMax);
+vpa(ANS)
+ans =
+vMax = double(solve(eqn, vMax, 'Real', true));
+vMax = vMax(vMax > 0 & isreal(vMax)); %Takes the only real solution
+VmaxReal = vMax * 3.6;
+disp(VmaxReal)
+253.8772
+Graphical Result
+v = linspace(0,120,500); % Creation of the speed vector for representation
+Recalculate the Resistive force with the vector
+Rr = (f0 + 1e-5 * v.^2) * m * g; Ra = 0.5 * Rho * Cd * A .* v.^2; Rg = m * g * sin(Theta)* ones(size(v)); R = Rr + Ra+ Rg; % rolling resistance [N]
+% aerodynamic drag [N]
+% Gradient resistance
+% total resistive force [N]
+Recalculate the Power
+P_resist = R .* v; P_avail = PWheels * ones(size(v)); % Power to overcome the resistive forces
+% Available power in the drive (constant)
+PLOT Power
+figure;
+plot(v*3.6, P_resist/1000, 'g', 'LineWidth', 2); hold on;
+plot(v*3.6, P_avail/1000, 'b--', 'LineWidth', 2);
+xlabel('Speed [km/h]');
+ylabel('Power [kW]');
+title('Audi S5 – Power Available vs. Power Required ');
+legend('Power required (R·v)', 'Power available at wheels', 'Location',
+'northwest');
+2
+xlim([0, 300]);
+ylim([0, 400]);
+grid on;
+TRACTION AND RSISTANCE FORCES
+XTmaxIdeal = Phi * m * g * ones(size(v));
+XTmaxReal = PWheels ./ v;
+figure;
+plot(v*3.6,Rr, 'g', 'LineWidth', 2); hold on;
+plot(v*3.6,Ra, 'r', 'LineWidth', 2);
+plot(v*3.6,Rg, 'c', 'LineWidth', 2);
+plot(v*3.6,Rr+Ra+Rg, 'b', 'LineWidth', 2);
+plot(v*3.6,XTmaxReal, 'y--', 'LineWidth', 2);
+plot(v*3.6,XTmaxIdeal, 'k--', 'LineWidth', 2); hold on;
+xlabel('Speed [km/h]');
+ylabel('Force [N]');
+title('Audi S5 – Traction VS Resistance Forces ');
+legend('Rolling Resistance', 'Aerodinamic Resistance','Gradient Resistance','Total
+Resistance', 'Max Traction Real', 'Max Traction Ideal', 'Location', 'northwest');
+xlim([0 320]);
+ylim([0 18000]);
+grid on;
+3
+MAX GRADIENT POSSIBLE
+Theta_Max_rad = atan(Phi-f0); Theta_Max = rad2deg(Theta_Max_rad)
+%Max gradient calculation
+Theta_Max =
+40.5437
+MAXIMUM ACCELERATION
+Delta = 1.15; syms a v
+Rr = (f0 + 1e-5 * v.^2 ) * m * g; Ra = 0.5 * Rho * Cd * A .* v.^2; Rg = m * g * sin(Theta); Ri = Delta * m * a; R = Ri+Rr+Ra+Rg;
+eqn = XbMax == R;
+ANS = solve(eqn, a);
+vpa(ANS)
+% Inertia coefficient
+% Rolling resistance [N]
+% Aerodynamic drag [N]
+% Gradient resistance [N]
+% Inertia resistance [N]
+ans =
+aMax = vpa(subs(ANS,v,0))
+aMax =
+clear v a Ra Ri Rr Rg
+v = linspace(0,400,500);
+a_fun = matlabFunction(ANS)
+a_fun = function_handle with value:
+4
+@(v)v.^2.*(-2.617749360613811e-4)+7.296933913043479
+a=a_fun(v)
+a = 1×500
+7.2969 7.2968 7.2963 7.2954 7.2942 7.2927 7.2909 7.2887
+Rr = (f0 + 1e-5 * v.^2 ) * m * g; Ra = 0.5 * Rho * Cd * A .* v.^2; Rg = m * g * sin(Theta)* ones(size(v));
+Ri = Delta * m .* a; XT = Rr + Ra + Delta * m .* a + Rg
+% rolling resistance [N]
+% aerodynamic drag [N]
+% Inertia resistance [N]
+XT = 1×500
+104 ×
+1.7319 1.7319 1.7319 1.7319 1.7319 1.7319 1.7319 1.7319
+figure;
+plot(a,Rr, 'g', 'LineWidth', 2); hold on;
+plot(a,Ra, 'r', 'LineWidth', 2);
+plot(a,Ri, 'k', 'LineWidth', 2);
+plot(a,Rg, 'c', 'lineWidth', 2);
+plot(a,XT, 'y--', 'LineWidth', 2);
+xlabel('Acceleration m/s^2]');
+ylabel('Force [N]');
+title('Audi S5 – Traction VS Acceleration ');
+legend('Rolling Resistance', 'Aerodinamic Resistance','Inertia
+Resistance','Gradient Resistance', 'Traction', 'Location', 'northeast');
+xlim([0 10]);
+ylim([0 20000]);
+grid on;
+5
+Ideal solution as the traction of a 4x4 is constant, if it was done with the power of the engine then the traction
+would decrease as the speed increases
+FUEL CONSUMPTION CALCULATIONS
+eta_engine = 0.36; Q_fuel = 44e6; rho_fuel = 0.74; % kg/L
+clear v
+%v = linspace(0,160,16)/3.6;
+v = 120/3.6; Rr = (f0 + 1e-5 * v.^2 ) * m * g; Ra = 0.5 * Rho * Cd * A .* v.^2; Rg = m * g * sin(Theta)* ones(size(v));
+P_wheels = (Rr + Ra + Rg) .* v; P_fuel = P_wheels ./ (eta_engine * Eta);
+% motor efficiency (typical)
+% J/kg (gasoline)
+% 120 km/h cruise speed
+% rolling resistance [N]
+% aerodynamic drag [N]
+% [W]
+Inst_consume = P_fuel./Q_fuel;
+Consume = (Inst_consume ./ rho_fuel) .* (100000./v)
+Consume =
+8.8573
+% v = linspace(60,150,500)/3.6; % [m/s] Speed range
+%
+% %Recalculate forces for the mean speed range
+% Rr = (f0 + 1e-5 * v.^2) * m * g; % Ra = 0.5 * Rho * Cd * A .* v.^2; % Rg = m * g * sin(Theta) * ones(size(v)); % rolling resistance [N]
+% aerodynamic drag [N]
+% gradient resistance [N]
+6
+% R_total = Rr + Ra + Rg; % total resistive force
+[N]
+% P_wheels = R_total .* v; % P_fuel = P_wheels ./ (eta_engine * Eta); % Inst_consume = P_fuel ./ Q_fuel; % [W]
+% [W]
+% [kg/s]
+% Consume = (Inst_consume ./ rho_fuel) .* (100000 ./ v); % [L/100 km]
+% Consume_avg = mean(Consume);
+% figure;
+% plot(v*3.6, Consume, 'r', 'LineWidth', 2); hold on;
+% yline(Consume_avg, 'k--', 'LineWidth', 2);
+% xlabel('Speed [km/h]');
+% ylabel('Fuel Consumption [L/100 km]');
+% title('Fuel Consumption vs Speed (60–150 km/h)');
+% grid on;
+% xlim([60 150]);
+GEAR RATIOS CALCULATIONS WITH IDEAL ACCELERATION
+rd = 0.33; % [m]
+i0 = 4.41; % specifications
+Temax = 550; % Max Par of the engine
+aMaxIdeal = g * Phi; % aMaxIdeal as the gear ratio requires the ideal
+acceleration
+i1 = (Delta * m * aMaxIdeal * rd) / (Temax* i0 * Eta)
+i1 =
+3.1879
+z = 7; %Number of gears
+i7 = 0.433; %ratio final gear (audi specs)
+q = (i1 / i7)^(1 / (z - 1));
+ratios = zeros(1, z);
+k = 0; %initialate loop for geometric progression
+for k = 1:z
+GearRatios(k) = i1 / q^(k-1)
+end
+GearRatios =
+3.1879
+GearRatios = 1×2
+3.1879 2.2856
+GearRatios = 1×3
+3.1879 2.2856 1.6387
+GearRatios = 1×4
+3.1879 2.2856 1.6387 1.1749
+GearRatios = 1×5
+3.1879 2.2856 1.6387 1.1749 0.8424
+GearRatios = 1×6
+3.1879 2.2856 1.6387 1.1749 0.8424 0.6039
+GearRatios = 1×7
+3.1879 2.2856 1.6387 1.1749 0.8424 0.6039 0.4330
+% Motor speed (rpm)
+7
+nE = linspace(1000,6500,500);
+% Approx torque curve [Nm]
+T = zeros(size(nE));
+for k = 1:length(nE)
+if nE(k) < 1700
+T(k) = 550*(nE(k)/1700); % LINEAL INCREASE
+elseif nE(k) <= 4000
+T(k) = 550; % CONSTANT
+elseif nE(k) <= 6300
+T(k) = 550 - (nE(k)-4000)*(250/2300);% GOES DOWN TILL ~300 Nm
+else
+T(k) = 300; % LOW LIMIT
+end
+end
+P = 2*pi*nE.*T/60; % power [W]
+ig = GearRatios
+ig = 1×7
+3.1879 2.2856 1.6387 1.1749 0.8424 0.6039 0.4330
+z = length(ig);
+% SPEED FOR EVERY GEAR [KM/H]
+V = zeros(length(ig), length(nE));
+for gear = 1:z
+V(gear,:) = (2*pi*rd*nE) ./ (60*ig(gear)*i0) * 3.6; % m/s → km/h
+end
+figure; hold on;
+colors = lines(z);
+for gear = 1:z
+plot(V(gear,:), P/1000, 'Color', colors(gear,:), 'LineWidth', 2);
+end
+xlabel('Vehicle Speed [km/h]');
+ylabel('Engine Power [kW]');
+title('Audi S5 3.0 TFSI – Engine Power vs Vehicle Speed');
+legend({'1st','2nd','3rd','4th','5th','6th','7th'}, 'Location','northwest');
+xlim([0 253]); ylim([0 300]);
+grid on;
+8
+GEAR RATIOS CALCULATIONS WITH OUR ACCELERATION
+rd = 0.33; % [m]
+i0 = 4.41; % Final drive ratio
+Temax = 550; % Max Par of the engine
+i1 = (Delta * m * aMax * rd) / (Temax* i0 * Eta)
+i1 =
+z = 7; %Number of gears
+i7 = 0.433; %ratio final gear (audi specs)
+q = (i1 / i7)^(1 / (z - 1));
+ratios = zeros(1, z);
+k = 0; %initialate loop for geometric progression
+for k = 1:z
+GearRatios(k) = i1 / q^(k-1)
+end
+GearRatios = 1×7
+GearRatios = 1×7
+GearRatios = 1×7
+GearRatios = 1×7
+GearRatios = 1×7
+GearRatios = 1×7
+2.7401 2.2856 1.6387 1.1749 0.8424 0.6039 0.4330
+2.7401 2.0147 1.6387 1.1749 0.8424 0.6039 0.4330
+2.7401 2.0147 1.4814 1.1749 0.8424 0.6039 0.4330
+2.7401 2.0147 1.4814 1.0892 0.8424 0.6039 0.4330
+2.7401 2.0147 1.4814 1.0892 0.8009 0.6039 0.4330
+9
+2.7401 2.0147 1.4814 1.0892 0.8009 0.5889 0.4330
+GearRatios = 1×7
+2.7401 2.0147 1.4814 1.0892 0.8009 0.5889 0.4330
+% Motor speed (rpm)
+nE = linspace(1000,6500,500);
+% Approx torque curve [Nm]
+T = zeros(size(nE));
+for k = 1:length(nE)
+if nE(k) < 1700
+T(k) = 550*(nE(k)/1700); % Lineal increase
+elseif nE(k) <= 4000
+T(k) = 550; % constant
+elseif nE(k) <= 6300
+T(k) = 550 - (nE(k)-4000)*(250/2300);% GOES DOWN TILL ~300 Nm
+else
+T(k) = 300; % DOWN LIMIT
+end
+end
+P = 2*pi*nE.*T/60; % power [W]
+ig = GearRatios
+ig = 1×7
+2.7401 2.0147 1.4814 1.0892 0.8009 0.5889 0.4330
+z = length(ig);
+% SPEED FOR EVERY GEAR
+V = zeros(length(ig), length(nE));
+for gear = 1:z
+V(gear,:) = (2*pi*rd*nE) ./ (60*ig(gear)*i0) * 3.6; % m/s → km/h
+end
+figure; hold on;
+colors = lines(z);
+for gear = 1:z
+plot(V(gear,:), P/1000, 'Color', colors(gear,:), 'LineWidth', 2);
+end
+xlabel('Vehicle Speed [km/h]');
+ylabel('Engine Power [kW]');
+title('Audi S5 3.0 TFSI – Engine Power vs Vehicle Speed');
+legend({'1st','2nd','3rd','4th','5th','6th','7th'}, 'Location','northwest');
+xlim([0 270]); ylim([0 300]);
+grid on;
+10
+MAX ACCELERATION PROVIDED WITH GEAR RATIOS DATA
+clear i0 i1
+i0 = 4.41;
+i1 = 3.188;
+Ttmax = Temax * i1 * i0 * Eta / Delta;
+Xtmax = Ttmax / rd;
+Amax_audi_specs = Xtmax /m
+Amax_audi_specs =
+8.4898
+Phi_audi_specs = Amax_audi_specs/g
+Phi_audi_specs =
+0.8654
+BREAKS
+DATA FOR BREAKS
+g = 9.81;
+m = 2040;
+Rho = 1.2;
+f0 = 0.001; %f = f0 + 1*10^-5*V^2
+MaxP = 270000;
+Eta = 0.85; %Less in AWD than FWD
+RearLoad = 0.46; %Percentaje of load in the rear axle
+FrontLoad = 0.54;%Percentaje of load in the front axle
+L = 2.9; %Wheel base distance in m
+11
+Zr = m * RearLoad * g;% Calculate load on the rear axle
+Zf = m * FrontLoad * g; % Calculate load on the front axle
+Lf = (Zf * L)/(m*g);
+Lr = (Zr * L)/(m*g);
+FrontWidth = 1.612;
+RearWidth = 1.597;
+AverageWidth = (FrontWidth+RearWidth) /2;
+SSF = 1.52;
+Hc = AverageWidth / (2*SSF);
+Phi = 0.8654; %1.01 ideal surface, slicks and best conditions possible.
+Cd = 0.3;
+A = 2.3;
+rd = 0.33;
+Iron_Cp = 420; %[J/kgK]
+Rho_Iron = 7200; %[kg/m^3]
+BRAKING DECELERATION CALCULATIONS
+% 1. Ideal deceleration at adhesion limit (no resistances)
+A_Break_Adhesion = Phi * g % [m/s²] Ideal braking deceleration (pure adhesion)
+A_Break_Adhesion =
+8.4896
+XbMax = Phi * m * g; % [N] Total braking force at adhesion limit
+% 2. Front and rear axle loads at limit of adhesion
+Ek = (m * vMax^2 / 2) / 1e6; % [MJ] Kinetic energy at Vmax
+Zf_brake = (g * Lr + A_Break_Adhesion * Hc) * m / L; Zr_brake = m * g - Zf_brake; % [N]
+% [N]
+% 3. Braking forces at each axle
+Xbf = Phi * Zf_brake; Xbr = Phi * Zr_brake; XTbreak = Xbf + Xbr; % [N]
+% [N]
+% [N] Total braking force
+% 4. Speed-dependent resistances
+v = linspace(0, 250/3.6, 400); % [m/s] speed range (0–250 km/h)
+f = f0 + 1e-5 * v.^2; % rolling + aerodynamic contribution
+% 5. Decelerations
+A_Break_Adhesion = Phi * g * ones(size(v)); A_Break_Speed = g * (Phi + f); % [m/s²] constant
+% [m/s²] varies with v
+% 6. Plot results
+figure;
+plot(v*3.6, A_Break_Adhesion, 'k--', 'LineWidth', 2); hold on;
+plot(v*3.6, A_Break_Speed, 'r', 'LineWidth', 2);
+xlabel('Speed [km/h]');
+ylabel('Deceleration [m/s²]');
+title('Audi S5 – Ideal vs Real Braking Deceleration');
+12
+legend('Ideal deceleration (adhesion limit)', 'Real deceleration (with
+resistances)', 'Location', 'southwest');
+grid on;
+xlim([0 250]);
+ylim([0 max(A_Break_Speed)*1.1]);
+% varsToExport =
+{'aMax','aMaxIdeal','A','AverageWidth','Cd','Consume','Delta','eta_engine','Eta','f0
+','gear','GearRatios','Hc','i0','i7','L','Lf','Lr','m','MaxP','Phi','PWheels','rd','
+Temax','Theta_Max','vMax','VmaxReal','XbMax'};
+% T = table();
+% for k = 1:numel(varsToExport)
+% T.(varsToExport{k}) = eval(varsToExport{k});
+% end
+% writetable(T, 'SelectedVariablesAudi.xlsx');
+%%%%EXPORTING VARIABLES TO COMPARE WITH AUDI SPECS%%%%
+% varsToExport = {'aMax','aMaxIdeal','Consume','GearRatios','vMax','VmaxReal'};
+% T = table();
+% for k = 1:numel(varsToExport)
+% T.(varsToExport{k}) = eval(varsToExport{k});
+% end
+% writetable(T, 'Comparison.xlsx');
+COMPARISON
+AUDI
+13
+VEHICLE DATA
+% % clear all;
+% % g = 9.81;
+% % m = 2040;
+% % Rho = 1.2;
+% % f0 = 0.01; %f = f0 + 1*10^-5*V^2
+% % MaxP = 270000
+% % Eta = 0.85; %Less in AWD than FWD
+% % RearLoad = 0.46; %Percentaje of load in the rear axle
+% % FrontLoad = 0.54;%Percentaje of load in the front axle
+% % L = 2.9; %Wheel base distance in m
+C.G CALCULATIONS OF GEOMETRICS AND LOAD DISTRIBUTION
+% % Zr = m * RearLoad * g;% Calculate load on the rear axle
+% % Zf = m * FrontLoad * g; % Calculate load on the front axle
+% % Lf = (Zf * L)/(m*g);
+% % Lr = (Zr * L)/(m*g);
+% % FrontWidth = 1.612;
+% % RearWidth = 1.597;
+% % AverageWidth = (FrontWidth+RearWidth) /2;
+% % SSF = 1.52;
+% %
+% % Hc = AverageWidth / (2*SSF);
+MAX SPEED
+% % %Steady state condition at the limit ofadhesion for Vmax;
+% % %Neither wind nor downforce and lift
+% % Phi = 0.8654; %1.01 ideal surface, slicks and best conditions possible.
+% % Cd = 0.3;
+% % A = 2.3;
+% % Theta_degree = 0; %Define the gradient
+% % Theta = deg2rad(Theta_degree); %Change from degrees to rad
+% % XbMax = Phi * m * g;
+% % syms videal
+% % Rr = (f0 + 1*10^-5 * videal.^2) * m * g;
+% % Ra = 0.5 * Cd * A * Rho * videal.^2;
+% % Rg = m * g * sin(Theta);
+% % R = Rr + Ra+ Rg;
+% % eqn = R == XbMax;
+% % ANS = solve(eqn, videal);
+% % vpa(ANS)
+% % %Max Potence of the car limits the max speed of the vehicle so the real max
+% % %speed of the car will be:
+% % PWheels = MaxP * Eta;
+% % % Calculate the maximum speed based on power limits
+% %
+% % syms vMax
+14
+% % Rr = (f0 + 1*10^-5 * vMax.^2) * m * g;
+% % Ra = 0.5 * Cd * A * Rho * vMax.^2;
+% % Rg = m * g * sin(Theta);
+% % R = Rr + Ra+ Rg;
+% % eqn = PWheels == R*vMax;
+% % ANS = solve(eqn, vMax);
+% % vpa(ANS)
+% % vMax = double(solve(eqn, vMax, 'Real', true));
+% % vMax = vMax(vMax > 0 & isreal(vMax)); %Takes the only real solution
+% % VmaxReal = vMax * 3.6;
+% % disp(VmaxReal)
+Graphical Result
+% % v = linspace(0,120,500); % Creation of the speed vector for representation
+Recalculate the Resistive force with the vector
+% % Rr = (f0 + 1e-5 * v.^2) * m * g; % rolling resistance [N]
+% % Ra = 0.5 * Rho * Cd * A .* v.^2;% aerodynamic drag [N]
+% % Rg = m * g * sin(Theta)* ones(size(v));
+% % R = Rr + Ra+ Rg; % total resistive force [N]
+Recalculate the Power
+% % P_resist = R .* v; % % P_avail = PWheels * ones(size(v)); % %
+% Power to overcome the resistive forces
+% Available power in the drive (constant)
+MERCEDES
+% % g_m = 9.81;
+% % m_m = 1840;
+% % Rho_m = 1.2;
+% % f0_m = 0.01; % f = f0 + 1*10^-5*V^2
+% % MaxP_m = 287000;
+% % Eta_m = 0.80; % Less in AWD than FWD
+% % RearLoad_m = 0.48; % Percentage of load in the rear axle
+% % FrontLoad_m = 0.52; % Percentage of load in the front axle
+% % L_m = 2.870; % Wheel base distance in m
+% %
+% % %% C.G CALCULATIONS OF GEOMETRICS AND LOAD DISTRIBUTION
+% % Zr_m = m_m * RearLoad_m * g_m; % Load on rear axle
+% % Zf_m = m_m * FrontLoad_m * g_m; % Load on front axle
+% % Lf_m = (Zf_m * L_m) / (m_m * g_m);
+% % Lr_m = (Zr_m * L_m) / (m_m * g_m);
+% % AverageWidth_m = 1.830;
+% % SSF_m = 1.52;
+% %
+% % Hc_m = AverageWidth_m / (2 * SSF_m);
+% %
+15
+% % %% MAX SPEED
+% % % Steady-state condition at the limit of adhesion for Vmax;
+% % % Neither wind nor downforce and lift
+% % Phi_m = 0.85; % 1.01 ideal surface, slicks and best conditions possible.
+% % Cd_m = 0.29;
+% % A_m = 2.35;
+% % Theta_degree_m = 0; % Define the gradient
+% % Theta_m = deg2rad(Theta_degree_m); % Convert from degrees to radians
+% % XbMax_m = Phi_m * m_m * g_m;
+% %
+% % syms videal_m
+% % Rr_m = (f0_m + 1e-5 * videal_m.^2) * m_m * g_m;
+% % Ra_m = 0.5 * Cd_m * A_m * Rho_m * videal_m.^2;
+% % Rg_m = m_m * g_m * sin(Theta_m);
+% % R_m = Rr_m + Ra_m + Rg_m;
+% % eqn_m = R_m == XbMax_m;
+% % ANS_m = solve(eqn_m, videal_m);
+% % vpa(ANS_m)
+% %
+% % % Max Power of the car limits the max speed of the vehicle (real max speed)
+% % PWheels_m = MaxP_m * Eta_m;
+% %
+% % syms vMax_m
+% % Rr_m = (f0_m + 1e-5 * vMax_m.^2) * m_m * g_m;
+% % Ra_m = 0.5 * Cd_m * A_m * Rho_m * vMax_m.^2;
+% % Rg_m = m_m * g_m * sin(Theta_m);
+% % R_m = Rr_m + Ra_m + Rg_m;
+% % eqn_m = PWheels_m == R_m * vMax_m;
+% % ANS_m = solve(eqn_m, vMax_m);
+% % vpa(ANS_m)
+% %
+% % vMax_m = double(solve(eqn_m, vMax_m, 'Real', true));
+% % vMax_m = vMax_m(vMax_m > 0 & isreal(vMax_m)); % Takes only real solutions
+% % VmaxReal_m = vMax_m * 3.6;
+% % disp(VmaxReal_m)
+% %
+% % %% Graphical Result
+% % v_m = linspace(0,120,500); % Creation of the speed vector for representation
+% %
+% % % Recalculate Resistive Forces
+% % Rr_m = (f0_m + 1e-5 * v_m.^2) * m_m * g_m; % rolling resistance [N]
+% % Ra_m = 0.5 * Rho_m * Cd_m * A_m .* v_m.^2; % aerodynamic drag [N]
+% % Rg_m = m_m * g_m * sin(Theta_m) * ones(size(v_m));
+% % R_m = Rr_m + Ra_m + Rg_m; % total resistive force [N]
+% %
+% % % Recalculate Power
+% % P_resist_m = R_m .* v_m; % Power to overcome resistive forces [W]
+% % P_avail_m = PWheels_m * ones(size(v_m)); % Available power at the drive [W]
+GENESIS
+16
+% % g_g = 9.81;
+% % m_g = 1717;
+% % Rho_g = 1.2;
+% % f0_g = 0.01; % f = f0 + 1*10^-5*V^2
+% % MaxP_g = 223000;
+% % Eta_g = 0.86; % Less in AWD than FWD
+% % RearLoad_g = 0.53; % Percentage of load in the rear axle
+% % FrontLoad_g = 0.47; % Percentage of load in the front axle
+% % L_g = 2.835; % Wheel base distance in m
+% %
+% % %% C.G CALCULATIONS OF GEOMETRICS AND LOAD DISTRIBUTION
+% % Zr_g = m_g * RearLoad_g * g_g; % Load on rear axle
+% % Zf_g = m_g * FrontLoad_g * g_g; % Load on front axle
+% % Lf_g = (Zf_g * L_g) / (m_g * g_g);
+% % Lr_g = (Zr_g * L_g) / (m_g * g_g);
+% % AverageWidth_g = 1.850;
+% % SSF_g = 1.52;
+% %
+% % Hc_g = AverageWidth_g / (2 * SSF_g);
+% %
+% % %% MAX SPEED
+% % % Steady-state condition at the limit of adhesion for Vmax;
+% % % Neither wind nor downforce and lift
+% % Phi_g = 0.8654; % 1.01 ideal surface, slicks and best conditions possible.
+% % Cd_g = 0.29;
+% % A_g = 2.2;
+% % Theta_degree_g = 0; % Define the gradient
+% % Theta_g = deg2rad(Theta_degree_g); % Convert from degrees to radians
+% % XbMax_g = Phi_g * m_g * g_g;
+% %
+% % syms videal_g
+% % Rr_g = (f0_g + 1e-5 * videal_g.^2) * m_g * g_g;
+% % Ra_g = 0.5 * Cd_g * A_g * Rho_g * videal_g.^2;
+% % Rg_g = m_g * g_g * sin(Theta_g);
+% % R_g = Rr_g + Ra_g + Rg_g;
+% % eqn_g = R_g == XbMax_g;
+% % ANS_g = solve(eqn_g, videal_g);
+% % vpa(ANS_g)
+% %
+% % % Max Power of the car limits the max speed of the vehicle (real max speed)
+% % PWheels_g = MaxP_g * Eta_g;
+% %
+% % syms vMax_g
+% % Rr_g = (f0_g + 1e-5 * vMax_g.^2) * m_g * g_g;
+% % Ra_g = 0.5 * Cd_g * A_g * Rho_g * vMax_g.^2;
+% % Rg_g = m_g * g_g * sin(Theta_g);
+% % R_g = Rr_g + Ra_g + Rg_g;
+% % eqn_g = PWheels_g == R_g * vMax_g;
+% % ANS_g = solve(eqn_g, vMax_g);
+% % vpa(ANS_g)
+17
+% %
+% % vMax_g = double(solve(eqn_g, vMax_g, 'Real', true));
+% % vMax_g = vMax_g(vMax_g > 0 & isreal(vMax_g)); % Takes only real solutions
+% % VmaxReal_g = vMax_g * 3.6;
+% % disp(VmaxReal_g)
+% %
+% % %% Graphical Result
+% % v_g = linspace(0,120,500); % Creation of the speed vector for representation
+% %
+% % % Recalculate Resistive Forces
+% % Rr_g = (f0_g + 1e-5 * v_g.^2) * m_g * g_g; % rolling resistance [N]
+% % Ra_g = 0.5 * Rho_g * Cd_g * A_g .* v_g.^2; % aerodynamic drag [N]
+% % Rg_g = m_g * g_g * sin(Theta_g) * ones(size(v_g));
+% % R_g = Rr_g + Ra_g + Rg_g; % total resistive force [N]
+% %
+% % % Recalculate Power
+% % P_resist_g = R_g .* v_g; % Power to overcome resistive forces [W]
+% % P_avail_g = PWheels_g * ones(size(v_g)); % Available power at the drive [W]
+% %
+BMW
+% % g_b = 9.81;
+% % m_b = 1670;
+% % Rho_b = 1.2;
+% % f0_b = 0.01; % f = f0 + 1*10^-5*V^2
+% % MaxP_b = 285000;
+% % Eta_b = 0.82; % Less in AWD than FWD
+% % RearLoad_b = 0.5; % Percentage of load in the rear axle
+% % FrontLoad_b = 0.5; % Percentage of load in the front axle
+% % L_b = 2.851; % Wheel base distance in m
+% %
+% % %% C.G CALCULATIONS OF GEOMETRICS AND LOAD DISTRIBUTION
+% % Zr_b = m_b * RearLoad_b * g_b; % Load on rear axle
+% % Zf_b = m_b * FrontLoad_b * g_b; % Load on front axle
+% % Lf_b = (Zf_b * L_b) / (m_b * g_b);
+% % Lr_b = (Zr_b * L_b) / (m_b * g_b);
+% % AverageWidth_b = 1.827;
+% % SSF_b = 1.52;
+% %
+% % Hc_b = AverageWidth_b / (2 * SSF_b);
+% %
+% % %% MAX SPEED
+% % % Steady-state condition at the limit of adhesion for Vmax;
+% % % Neither wind nor downforce and lift
+% % Phi_b = 0.85; % 1.01 ideal surface, slicks and best conditions possible.
+% % Cd_b = 0.26;
+% % A_b = 2.22;
+% % Theta_degree_b = 0; % Define the gradient
+% % Theta_b = deg2rad(Theta_degree_b); % Convert from degrees to radians
+18
+% % XbMax_b = Phi_b * m_b * g_b;
+% %
+% % syms videal_b
+% % Rr_b = (f0_b + 1e-5 * videal_b.^2) * m_b * g_b;
+% % Ra_b = 0.5 * Cd_b * A_b * Rho_b * videal_b.^2;
+% % Rg_b = m_b * g_b * sin(Theta_b);
+% % R_b = Rr_b + Ra_b + Rg_b;
+% % eqn_b = R_b == XbMax_b;
+% % ANS_b = solve(eqn_b, videal_b);
+% % vpa(ANS_b)
+% %
+% % % Max Power of the car limits the max speed of the vehicle (real max speed)
+% % PWheels_b = MaxP_b * Eta_b;
+% %
+% % syms vMax_b
+% % Rr_b = (f0_b + 1e-5 * vMax_b.^2) * m_b * g_b;
+% % Ra_b = 0.5 * Cd_b * A_b * Rho_b * vMax_b.^2;
+% % Rg_b = m_b * g_b * sin(Theta_b);
+% % R_b = Rr_b + Ra_b + Rg_b;
+% % eqn_b = PWheels_b == R_b * vMax_b;
+% % ANS_b = solve(eqn_b, vMax_b);
+% % vpa(ANS_b)
+% %
+% % vMax_b = double(solve(eqn_b, vMax_b, 'Real', true));
+% % vMax_b = vMax_b(vMax_b > 0 & isreal(vMax_b)); % Takes only real solutions
+% % VmaxReal_b = vMax_b * 3.6;
+% % disp(VmaxReal_b)
+% %
+% % %% Graphical Result
+% % v_b = linspace(0,120,500); % Creation of the speed vector for representation
+% %
+% % % Recalculate Resistive Forces
+% % Rr_b = (f0_b + 1e-5 * v_b.^2) * m_b * g_b; % rolling resistance [N]
+% % Ra_b = 0.5 * Rho_b * Cd_b * A_b .* v_b.^2; % aerodynamic drag [N]
+% % Rg_b = m_b * g_b * sin(Theta_b) * ones(size(v_b));
+% % R_b = Rr_b + Ra_b + Rg_b; % total resistive force [N]
+% %
+% % % Recalculate Power
+% % P_resist_b = R_b .* v_b; % Power to overcome resistive forces [W]
+% % P_avail_b = PWheels_b * ones(size(v_b)); % Available power at the drive [W]
+PLOT COMPARISON Power
+% % figure;
+% % plot(v*3.6, P_resist/1000, 'g', 'LineWidth', 2); hold on;
+% % plot(v*3.6, P_avail/1000, 'g--', 'LineWidth', 3);
+% % plot(v_m*3.6, P_resist_m/1000, 'b', 'LineWidth', 2); hold on;
+19
+% % plot(v_m*3.6, P_avail_m/1000, 'b--', 'LineWidth', 2);
+% % plot(v_g*3.6, P_resist_g/1000, 'r', 'LineWidth', 2); hold on;
+% % plot(v_g*3.6, P_avail_g/1000, 'r--', 'LineWidth', 2);
+% % plot(v_b*3.6, P_resist_b/1000, 'k', 'LineWidth', 2); hold on;
+% % plot(v_b*3.6, P_avail_b/1000, 'k--', 'LineWidth', 2);
+% % xlabel('Speed [km/h]');
+% % ylabel('Power [kW]');
+% % title('Competitors Comparison – Power Available vs. Power Required ');
+% % legend('Power required (R·v) Audi', 'Power available at wheels Audi','Power
+required (R·v) Mercedes', 'Power available at wheels Mercedes', 'Power required
+(R·v) Genesis', 'Power available at wheels Genesis', 'Power required (R·v) BMW',
+'Power available at wheels BMW', 'Location', 'northwest');
+% % xlim([0, 300]);
+% % ylim([0, 400]);
+% % grid on;
